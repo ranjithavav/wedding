@@ -146,6 +146,7 @@ nav a.l:hover{color:var(--green)}
 .strew .p{transform-box:fill-box;transform-origin:50% 50%;animation:strew ease-in-out infinite alternate;
   rotate:calc(var(--sw,0)*var(--rd,1)*1.4deg);translate:calc(var(--dx,0)*var(--sw,0)*.9px) calc(var(--dy,0)*var(--sw,0)*.9px)}
 @keyframes strew{0%{transform:rotate(-13deg) translate(-2px,0)}50%{transform:rotate(3deg) translate(1px,-1.5px)}100%{transform:rotate(15deg) translate(2.5px,2px)}}
+.card:not(.live) .strew .p{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.strew .p{animation:none;rotate:none;translate:none}}
 
 /* invite card */
@@ -379,7 +380,7 @@ const W={
   groom:"Sriram", bride:"Vishnupriya", namesMl:"ശ്രീറാം & വിഷ്ണുപ്രിയ",
   groomPhoto:"groom.jpg", bridePhoto:"bride.jpg", bannerPhoto:"banner.jpg",  /* photo file names or links; empty shows the initials */
   groomOf:"Son of Mohanan & Radha Nair, Thrissur", brideOf:"Daughter of Rajan & Sreedevi Menon, Kochi",
-  muhurthamISO:"2027-02-14T10:30:00+05:30",
+  muhurthamISO:"2027-01-26T10:30:00+05:30",
   muhurtham:"10:30 – 11:15 AM",
   venueShort:"Sree Krishna Kalyana Mandapam",
   story:[
@@ -391,8 +392,8 @@ const W={
   goodToKnow:"Please be seated by 10 AM; the muhurtham will not wait. Footwear comes off before the mandapam. Parking is available, and rooms are held nearby for guests travelling from afar.",
     contactName:"Mohanan Nair", contactPhone:"919800000000", contactShow:"+91 98000 00000",
   events:[
-    {name:"Muhurtham",ml:"താലികെട്ട്",icon:"lamp",date:"Sunday, 14 February 2027",time:"10:30 AM",place:"Sree Krishna Kalyana Mandapam",area:"Thrissur, Kerala",start:"20270214T050000Z",end:"20270214T060000Z",map:"https://maps.google.com/?q=Thrissur"},
-    {name:"Sadya",ml:"സദ്യ",icon:"leaf",date:"Sunday, 14 February 2027",time:"12:00 PM",place:"Dining hall, same venue",area:"Thrissur, Kerala",start:"20270214T063000Z",end:"20270214T083000Z",map:"https://maps.google.com/?q=Thrissur"}
+    {name:"Muhurtham",ml:"താലികെട്ട്",icon:"lamp",date:"Tuesday, 26 January 2027",time:"10:30 AM",place:"Sree Krishna Kalyana Mandapam",area:"Thrissur, Kerala",start:"20270126T050000Z",end:"20270126T060000Z",map:"https://maps.google.com/?q=Thrissur"},
+    {name:"Sadya",ml:"സദ്യ",icon:"leaf",date:"Tuesday, 26 January 2027",time:"12:00 PM",place:"Dining hall, same venue",area:"Thrissur, Kerala",start:"20270126T063000Z",end:"20270126T083000Z",map:"https://maps.google.com/?q=Thrissur"}
   ]
 };
 /* ================================== */
@@ -510,7 +511,7 @@ const strewSvg=c=>{const M=SM,w=c.offsetWidth,h=c.offsetHeight,W=w+2*M,H=h+2*M;l
   const me={l:c.offsetLeft,t:c.offsetTop,r:c.offsetLeft+w,b:c.offsetTop+h},near={top:0,right:0,bottom:0,left:0};
   [...(c.parentElement?.children||[])].filter(o=>o!==c&&o.classList.contains("card")).forEach(o=>{const l=o.offsetLeft,t=o.offsetTop,r=l+o.offsetWidth,b=t+o.offsetHeight,hx=l<me.r&&r>me.l,vy=t<me.b&&b>me.t;
     if(hx&&b<=me.t&&me.t-b<70)near.top=1;if(hx&&t>=me.b&&t-me.b<70)near.bottom=1;if(vy&&r<=me.l&&me.l-r<70)near.left=1;if(vy&&l>=me.r&&l-me.r<70)near.right=1});
-  const per=2*(w+h),n=Math.max(14,Math.round(per/34));
+  const per=2*(w+h),n=Math.max(12,Math.round(per/(innerWidth<600?52:44)));
   const at=d=>{d=((d%per)+per)%per;if(d<w)return[M+d,M,0,-1];d-=w;if(d<h)return[M+w,M+d,1,0];d-=h;if(d<w)return[M+w-d,M+h,0,1];d-=w;return[M,M+h-d,-1,0]};
   const item=(x,y,nx,ny,k)=>{const out=-6+rnd()*20,X=x+nx*out,Y=y+ny*out,r=(rnd()*360).toFixed(0),dur=(2.4+rnd()*2.6).toFixed(1),del=(-rnd()*4).toFixed(1),dx=nx||(rnd()-.5)*1.6,dy=ny||(rnd()-.5)*1.6,rd=rnd()<.5?-1:1;
     const kind=k%5===2||k%7===4?"leaf":k%6===5?"bud":"fl";
@@ -520,14 +521,16 @@ const strewSvg=c=>{const M=SM,w=c.offsetWidth,h=c.offsetHeight,W=w+2*M,H=h+2*M;l
     return `<g class="p" style="animation-duration:${dur}s;animation-delay:${del}s;--dx:${dx.toFixed(2)};--dy:${dy.toFixed(2)};--rd:${rd}">${use}</g>`};
   for(let k=0;k<n;k++){const [x,y,nx,ny]=at(k*per/n+(rnd()-.5)*per/n*.8);if((ny<0&&near.top)||(ny>0&&near.bottom)||(nx<0&&near.left)||(nx>0&&near.right))continue;g+=item(x,y,nx,ny,k)}
   /* little drifts at two opposite corners */
-  for(const [cx,cy,sx,sy] of [[M,M+h,-1,1],[M+w,M,1,-1]].filter(([,,sx,sy])=>!(sy>0&&near.bottom)&&!(sy<0&&near.top)&&!(sx<0&&near.left)&&!(sx>0&&near.right)))for(let k=0;k<6;k++){const X=cx+sx*(rnd()*22-4),Y=cy+sy*(rnd()*22-4);g+=item(X,Y,0,0,k+1)}
+  for(const [cx,cy,sx,sy] of [[M,M+h,-1,1],[M+w,M,1,-1]].filter(([,,sx,sy])=>!(sy>0&&near.bottom)&&!(sy<0&&near.top)&&!(sx<0&&near.left)&&!(sx>0&&near.right)))for(let k=0;k<3;k++){const X=cx+sx*(rnd()*22-4),Y=cy+sy*(rnd()*22-4);g+=item(X,Y,0,0,k+1)}
   return `<svg class="strew" style="left:${-M}px;top:${-M}px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`};
 const strew=()=>{document.querySelectorAll(".card").forEach(c=>{c.querySelector(":scope>.strew")?.remove();c.insertAdjacentHTML("afterbegin",strewSvg(c))})};
 let strewT;addEventListener("resize",()=>{clearTimeout(strewT);strewT=setTimeout(strew,250)});
 /* scrolling stirs the strewn flowers: they twirl and slide outward, then settle back */
-let sv=0,svv=0,lastSY=scrollY,stirOn=false;const rootS=document.documentElement.style;
-const stir=()=>{svv+=(-0.07*sv-0.12*svv);sv+=svv;rootS.setProperty("--sw",sv.toFixed(2));
-  if(Math.abs(sv)>.03||Math.abs(svv)>.03)requestAnimationFrame(stir);else{stirOn=false;rootS.setProperty("--sw","0")}};
+let sv=0,svv=0,lastSY=scrollY,stirOn=false,lastSV="0";const live=new Set();
+const liveIO=new IntersectionObserver(es=>es.forEach(e=>{e.target.classList.toggle("live",e.isIntersecting);const st=e.target.querySelector(":scope>.strew");if(!st)return;if(e.isIntersecting)live.add(e.target);else{live.delete(e.target);st.style.setProperty("--sw","0")}}),{rootMargin:"80px 0px"});
+const watchLive=()=>document.querySelectorAll(".card").forEach(c=>liveIO.observe(c));
+const stir=()=>{svv+=(-0.07*sv-0.12*svv);sv+=svv;const v=sv.toFixed(1);if(v!==lastSV){lastSV=v;live.forEach(c=>c.querySelector(":scope>.strew")?.style.setProperty("--sw",v))}
+  if(Math.abs(sv)>.05||Math.abs(svv)>.05)requestAnimationFrame(stir);else{stirOn=false;sv=svv=0;lastSV="0";live.forEach(c=>c.querySelector(":scope>.strew")?.style.setProperty("--sw","0"))}};
 addEventListener("scroll",()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const dy=Math.abs(scrollY-lastSY);lastSY=scrollY;svv+=Math.min(1.6,dy*0.03);if(sv+svv>9)svv=9-sv;if(!stirOn){stirOn=true;requestAnimationFrame(stir)}},{passive:true});
 
 /* cover */
@@ -561,7 +564,7 @@ $("evs").innerHTML=W.events.map(e=>`<article class="card ev"><div class="ic"><sv
 $("ctext").textContent="For directions or anything else, call "+W.contactName;
 $("call").href="tel:+"+W.contactPhone;
 $("wa").href="https://wa.me/"+W.contactPhone;
-strew();
+strew();watchLive();
 /* shrink any name that would run past its box, so long names always fit on small screens */
 const fitNames=()=>{document.querySelectorAll(".names span, .fam .person h3").forEach(sp=>{sp.style.fontSize="";const box=sp.parentElement.clientWidth-parseFloat(getComputedStyle(sp.parentElement).paddingLeft)-parseFloat(getComputedStyle(sp.parentElement).paddingRight);
   const r=document.createRange();r.selectNodeContents(sp);const w=r.getBoundingClientRect().width;if(w>box&&w>0){sp.style.fontSize=(parseFloat(getComputedStyle(sp).fontSize)*box/w*.97).toFixed(1)+"px"}})};
