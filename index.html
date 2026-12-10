@@ -16,7 +16,9 @@
    LAYOUT single centred column like a folded card, sticky monogram nav; cards two-up only where they fit */
 :root{color-scheme:light;--bg:#ffffff;--mint:#f9faf6;--shade:#fcfcf9;--pale:#e4eee6;--ink:#1f3b2d;--green:#2e6b4a;--deep:#1f4d36;--soft:#587063;--gold:#b48a3c;--line:#cfe0d3}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:0;scroll-snap-type:y mandatory}
+html{scroll-padding-top:0;scroll-snap-type:y mandatory}
+/* mouse and trackpad: the page glide does the paging, so the browser's own snapping must not fight it */
+@media(hover:hover) and (pointer:fine){html{scroll-snap-type:none}}
 .hero,.sec,footer{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center}
 .sec>.wrap{width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 "Cormorant Garamond","Noto Serif Malayalam",Georgia,serif;overflow-x:clip}
@@ -41,7 +43,7 @@ a{color:inherit}
 .card.ring{outline:1px solid var(--line);outline-offset:-8px}
 
 /* nav */
-nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--pale)}
+nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--pale)}
 nav .in{display:flex;align-items:center;gap:22px;max-width:960px;margin:0 auto;padding:0 max(4vw,16px);height:56px;overflow-x:auto;scrollbar-width:none}
 nav .mono{font:400 24px Forum,serif;color:var(--deep);text-decoration:none;flex:none}
 nav .mono i{font-style:normal;font-size:.7em}
@@ -283,7 +285,7 @@ footer .dd{letter-spacing:.2em;font-style:normal}
     <p class="dt" data-k="dateLong"></p>
     <p class="ml">ശുഭ മുഹൂർത്തം · വിവാഹ ക്ഷണം</p>
     <p class="to hidden" id="to"></p>
-    <button class="btn solid" id="open">Step inside</button>
+    <button class="btn solid" id="open">Open</button>
   </div>
 </div>
 
@@ -493,14 +495,8 @@ if("IntersectionObserver" in window&&!reduce){
   /* calendar: dates ripple out from the wedding day */
   const cells=[...document.querySelectorAll(".grid>div")],on=cells.findIndex(c=>c.classList.contains("on"));
   cells.forEach((c,k)=>{const d=Math.hypot((k%7)-(on%7),Math.floor(k/7)-Math.floor(on/7));c.style.setProperty("--i",(d*.45).toFixed(2))});
-  const flowObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in")}else if(e.boundingClientRect.top>0){e.target.classList.remove("in")}}),{rootMargin:"0px 0px -8% 0px",threshold:.08});
+  const flowObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in")}else if(e.boundingClientRect.top>0){e.target.classList.remove("in")}}),{rootMargin:"0px 0px 4% 0px",threshold:.01});
   document.querySelectorAll(".flow").forEach(el=>flowObs.observe(el));
-  /* parallax: first screen drifts, wide image glides */
-  const px=[[".hero .caps",.12],[".hero .names",.07],[".hero .meta",.03]].map(([q,k])=>[document.querySelector(q),k]).filter(a=>a[0]);
-  const wide=$("wide");let ticking=false;
-  const onScroll=()=>{const y=Math.min(scrollY,900);px.forEach(([el,k])=>{el.style.translate=`0 ${(y*k).toFixed(1)}px`});
-    const r=wide.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){const m=(r.top+r.height/2-innerHeight/2)*-.12;wide.querySelectorAll(".ph,.wide-ph svg").forEach(el=>el.style.translate=`0 ${m.toFixed(1)}px`)}ticking=false};
-  addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});
   document.documentElement.classList.add("pre");
 }
 
@@ -565,6 +561,25 @@ $("ctext").textContent="For directions or anything else, call "+W.contactName;
 $("call").href="tel:+"+W.contactPhone;
 $("wa").href="https://wa.me/"+W.contactPhone;
 strew();watchLive();
+/* page-to-page glide: one wheel flick or key press eases the next page in, instead of a hard snap */
+(()=>{const pages=()=>[...document.querySelectorAll(".hero,.sec,footer")],navH=()=>document.querySelector("nav")?.offsetHeight||0,html=document.documentElement;
+  let gliding=false,lockUntil=0;
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const cur=()=>{const y=scrollY+navH()+2,ps=pages();let i=0;ps.forEach((p,k)=>{if(p.offsetTop<=y)i=k});return i};
+  const glideTo=(top,dur=1100)=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches){scrollTo(0,top);return}
+    gliding=true;const y0=scrollY,dy=top-y0,t0=performance.now();
+    const step=now=>{const t=Math.min(1,(now-t0)/dur);scrollTo(0,y0+dy*ease(t));if(t<1)requestAnimationFrame(step);else{gliding=false;lockUntil=performance.now()+450;}};requestAnimationFrame(step)};
+  const go=dir=>{const ps=pages(),i=cur(),p=ps[i],vh=innerHeight-navH(),top=p.offsetTop-navH(),bottom=top+p.offsetHeight;
+    /* a page taller than the screen glides through itself in steps before moving on, so the browser's own wheel scroll never fights the glide */
+    const below=bottom-(scrollY+vh),above=scrollY-top;
+    if(dir>0&&below>4){glideTo(scrollY+Math.min(below,vh*.7),700);return true}if(dir<0&&above>4){glideTo(scrollY-Math.min(above,vh*.7),700);return true}
+    const j=Math.max(0,Math.min(ps.length-1,i+dir));if(j===i)return true;
+    const tgt=dir>0?ps[j].offsetTop-navH():Math.max(ps[j].offsetTop-navH(),ps[j].offsetTop+ps[j].offsetHeight-innerHeight);glideTo(tgt);return true};
+  addEventListener("wheel",e=>{if(document.body.style.overflow==="hidden"||e.ctrlKey)return;if(gliding||performance.now()<lockUntil){e.preventDefault();lockUntil=Math.max(lockUntil,performance.now()+120);return}
+    if(Math.abs(e.deltaY)<4)return;if(go(Math.sign(e.deltaY)))e.preventDefault()},{passive:false});
+  addEventListener("keydown",e=>{if(gliding){e.preventDefault();return}const k=e.key,d=k==="ArrowDown"||k==="PageDown"||(k===" "&&!e.shiftKey)?1:k==="ArrowUp"||k==="PageUp"||(k===" "&&e.shiftKey)?-1:0;if(d&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&go(d))e.preventDefault()});
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const t=document.querySelector(a.getAttribute("href"));if(!t)return;e.preventDefault();const p=t.closest(".hero,.sec,footer")||t;glideTo(p.offsetTop-navH(),1200)}));
+})();
 /* shrink any name that would run past its box, so long names always fit on small screens */
 const fitNames=()=>{document.querySelectorAll(".names span, .fam .person h3").forEach(sp=>{sp.style.fontSize="";const box=sp.parentElement.clientWidth-parseFloat(getComputedStyle(sp.parentElement).paddingLeft)-parseFloat(getComputedStyle(sp.parentElement).paddingRight);
   const r=document.createRange();r.selectNodeContents(sp);const w=r.getBoundingClientRect().width;if(w>box&&w>0){sp.style.fontSize=(parseFloat(getComputedStyle(sp).fontSize)*box/w*.97).toFixed(1)+"px"}})};
