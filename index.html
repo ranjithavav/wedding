@@ -16,10 +16,9 @@
    LAYOUT single centred column like a folded card, sticky monogram nav; cards two-up only where they fit */
 :root{color-scheme:light;--bg:#ffffff;--mint:#f9faf6;--shade:#fcfcf9;--pale:#e4eee6;--ink:#1f3b2d;--green:#2e6b4a;--deep:#1f4d36;--soft:#587063;--gold:#b48a3c;--line:#cfe0d3}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:0;scroll-snap-type:y mandatory}
-/* mouse and trackpad: the page glide does the paging, so the browser's own snapping must not fight it */
-@media(hover:hover) and (pointer:fine){html{scroll-snap-type:none}}
-.hero,.sec,footer{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center}
+html{scroll-padding-top:0;scroll-behavior:smooth}
+/* one continuous page: the first screen fills the view, the rest flows on naturally */
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center}
 .sec>.wrap{width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 "Cormorant Garamond","Noto Serif Malayalam",Georgia,serif;overflow-x:clip}
 .ml{font-family:"Noto Serif Malayalam",serif;font-style:normal}
@@ -29,7 +28,7 @@ h3{font-size:26px}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(5vw,34px)}
-.sec{padding:clamp(28px,4.5vw,52px) 0}
+.sec{padding:clamp(56px,8vw,96px) 0}
 .sec,.sec.tint{background:var(--shade)}
 .star{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 22px;color:var(--green);width:min(200px,60%)}
 .star::before,.star::after{content:"";flex:1;height:1px;background:var(--green);opacity:.6}
@@ -561,25 +560,7 @@ $("ctext").textContent="For directions or anything else, call "+W.contactName;
 $("call").href="tel:+"+W.contactPhone;
 $("wa").href="https://wa.me/"+W.contactPhone;
 strew();watchLive();
-/* page-to-page glide: one wheel flick or key press eases the next page in, instead of a hard snap */
-(()=>{const pages=()=>[...document.querySelectorAll(".hero,.sec,footer")],navH=()=>document.querySelector("nav")?.offsetHeight||0,html=document.documentElement;
-  let gliding=false,lockUntil=0;
-  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-  const cur=()=>{const y=scrollY+navH()+2,ps=pages();let i=0;ps.forEach((p,k)=>{if(p.offsetTop<=y)i=k});return i};
-  const glideTo=(top,dur=1100)=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches){scrollTo(0,top);return}
-    gliding=true;const y0=scrollY,dy=top-y0,t0=performance.now();
-    const step=now=>{const t=Math.min(1,(now-t0)/dur);scrollTo(0,y0+dy*ease(t));if(t<1)requestAnimationFrame(step);else{gliding=false;lockUntil=performance.now()+450;}};requestAnimationFrame(step)};
-  const go=dir=>{const ps=pages(),i=cur(),p=ps[i],vh=innerHeight-navH(),top=p.offsetTop-navH(),bottom=top+p.offsetHeight;
-    /* a page taller than the screen glides through itself in steps before moving on, so the browser's own wheel scroll never fights the glide */
-    const below=bottom-(scrollY+vh),above=scrollY-top;
-    if(dir>0&&below>4){glideTo(scrollY+Math.min(below,vh*.7),700);return true}if(dir<0&&above>4){glideTo(scrollY-Math.min(above,vh*.7),700);return true}
-    const j=Math.max(0,Math.min(ps.length-1,i+dir));if(j===i)return true;
-    const tgt=dir>0?ps[j].offsetTop-navH():Math.max(ps[j].offsetTop-navH(),ps[j].offsetTop+ps[j].offsetHeight-innerHeight);glideTo(tgt);return true};
-  addEventListener("wheel",e=>{if(document.body.style.overflow==="hidden"||e.ctrlKey)return;if(gliding||performance.now()<lockUntil){e.preventDefault();lockUntil=Math.max(lockUntil,performance.now()+120);return}
-    if(Math.abs(e.deltaY)<4)return;if(go(Math.sign(e.deltaY)))e.preventDefault()},{passive:false});
-  addEventListener("keydown",e=>{if(gliding){e.preventDefault();return}const k=e.key,d=k==="ArrowDown"||k==="PageDown"||(k===" "&&!e.shiftKey)?1:k==="ArrowUp"||k==="PageUp"||(k===" "&&e.shiftKey)?-1:0;if(d&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&go(d))e.preventDefault()});
-  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const t=document.querySelector(a.getAttribute("href"));if(!t)return;e.preventDefault();const p=t.closest(".hero,.sec,footer")||t;glideTo(p.offsetTop-navH(),1200)}));
-})();
+
 /* shrink any name that would run past its box, so long names always fit on small screens */
 const fitNames=()=>{document.querySelectorAll(".names span, .fam .person h3").forEach(sp=>{sp.style.fontSize="";const box=sp.parentElement.clientWidth-parseFloat(getComputedStyle(sp.parentElement).paddingLeft)-parseFloat(getComputedStyle(sp.parentElement).paddingRight);
   const r=document.createRange();r.selectNodeContents(sp);const w=r.getBoundingClientRect().width;if(w>box&&w>0){sp.style.fontSize=(parseFloat(getComputedStyle(sp).fontSize)*box/w*.97).toFixed(1)+"px"}})};
